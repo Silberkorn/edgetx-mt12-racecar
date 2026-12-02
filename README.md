@@ -32,8 +32,6 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
 - **Display:** telemetry page 1 is the `dash` script.
 - **Clean start:** timers are reset, no endpoints or trims are stored, receiver ID 5.
 
-> The GVARs are set by special functions in **Src** mode from trims T2–T4. The trim position then *is* the rate (centre = 0 %). Switch these special functions to **Inc** mode if you prefer the trims to step the stored values (100/100/50).
-
 ## Dashboard script (`SCRIPTS/TELEMETRY/dash.lua`)
 
 Shows the model name, TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, the three rate GVARs as tiles with a fill bar (a value of 0 blinks), TX power (ELRS `TPWR` sensor), arming state and the session timer. Settings (GVARs, channels, timer, cut switch) are at the top of the script.
