@@ -123,13 +123,41 @@ expoData:
    srcRaw: "ST"
    weight: "gv(0)"
    offset: 0
-   swtch: "NONE"
+   swtch: "SA0"
    curve: 
       type: 1
       value: 0
    chn: 1
    flightModes: 000000000
-   name: ""
+   name: "Ex0"
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "ST"
+   weight: "gv(0)"
+   offset: 0
+   swtch: "SA1"
+   curve: 
+      type: 1
+      value: 10
+   chn: 1
+   flightModes: 000000000
+   name: "Ex10"
+ -
+   mode: 3
+   scale: 0
+   trimSource: 0
+   srcRaw: "ST"
+   weight: "gv(0)"
+   offset: 0
+   swtch: "SA2"
+   curve: 
+      type: 1
+      value: 20
+   chn: 1
+   flightModes: 000000000
+   name: "Ex20"
 logicalSw: 
    0:
       func: FUNC_STICKY

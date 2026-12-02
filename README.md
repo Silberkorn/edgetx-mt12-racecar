@@ -11,10 +11,10 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
 │▓RACECAR         7.7V  14:32 ▓│  model name, TX battery, clock
 │ST [▓▓▓▓▓|        ]     -38%  │  steering monitor (CH1)
 │TH [     |▓▓▓▓    ]     +25%  │  throttle/brake monitor (CH2)
-│┌▓▓STR▓▓┐┌▓▓THR▓▓┐┌▓▓BRK▓▓┐   │  rate tiles (GV1–GV3)
-││  100% ││  100% ││   50% │   │
-││▬▬▬▬▬▬ ││▬▬▬▬▬▬ ││▬▬▬    │   │  fill bar 0–100 %
-│└───────┘└───────┘└───────┘   │
+│┌▓STR▓┐┌▓THR▓┐┌▓BRK▓┐┌▓EXP▓┐ │  rate tiles (GV1–GV3) + steering expo
+││ 100 ││ 100 ││  50 ││  10 │ │
+││▬▬▬▬▬││▬▬▬▬▬││▬▬▬  ││▬    │ │  fill bar 0–100 %
+│└─────┘└─────┘└─────┘└─────┘ │
 │TX 250mW  ▓ARMED▓   RUN 03:21 │  TX power, arming state, session timer
 └──────────────────────────────┘
 ```
@@ -26,6 +26,7 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
   - GV1 *Str*: steering dual rate (100 %, T2)
   - GV2 *Thr*: forward throttle (100 %, T3)
   - GV3 *Brk*: brake/reverse (50 %, T4)
+- **Steering expo on SA:** three lines in input *ST* with 0 % (SA up), 10 % (SA middle) and 20 % (SA down). The switch warning expects SA up at startup.
 - **Safety:** SD toggles throttle cut (CH2 forced to neutral). The LED shows green when safe and red when armed. ELRS arming is on SD position 2.
 - **Session:** SB starts and stops the run timer (RUN), the total timer (GES), telemetry logging and the start/stop voice calls.
   - Logging writes a CSV to `/LOGS` on the SD card every 0.2 s while the session is running.
@@ -36,7 +37,7 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
 
 ## Dashboard script (`SCRIPTS/TELEMETRY/dash.lua`)
 
-Shows the model name, TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, the three rate GVARs as tiles with a fill bar (a value of 0 blinks), TX power (ELRS `TPWR` sensor), arming state and the session timer. Settings (GVARs, channels, timer, cut switch) are at the top of the script.
+Shows the model name, TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, the three rate GVARs as tiles with a fill bar (a value of 0 blinks), the steering expo of the active line of input *ST* as a fourth tile, TX power (ELRS `TPWR` sensor), arming state and the session timer. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
 
 ## Installation
 

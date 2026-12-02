@@ -6,9 +6,10 @@
 --   | RACECAR              7.7V  14:32 |  Header: model name, TX battery, clock
 --   | ST [=====|      ]          +38%  |  Channel monitor CH1 (steering)
 --   | TH [     |====  ]          +25%  |  Channel monitor CH2 (throttle/brake)
---   | [ STR ]  | [ THR ]  | [ BRK ]    |  Rate tiles: name in a black band,
---   |   100%   |   100%   |    50%     |  large value, fill bar below
---   |  ======  |  ======  |  ===       |
+--   | [STR] | [THR] | [BRK] | [EXP]    |  Tiles: 3 GVARs + steering expo, name in
+--   |  100  |  100  |   50  |   10     |  a black band, large value (in %),
+--   | ===== | ===== | ==    | =        |  fill bar below
+--   EXP = expo of the currently active line of input "ST" (switched with SA)
 --   | TX 250mW   ARMED      RUN  03:21 |  Footer: TX power, arming, session timer
 --   With throttle cut active (L1 on) the TH bar is replaced by
 --   "THROTTLE CUT" and the footer shows "SAFE".
@@ -25,6 +26,11 @@ local CHANNELS = {
   { src = "ch2", label = "TH" },
 }
 
+-- Expo tile: the input with this name is looked up (fallback: input index below)
+local EXPO_INPUT_NAME = "ST"
+local EXPO_INPUT_FALLBACK = 1  -- 0 = I1, 1 = I2
+local EXPO_LABEL = "EXP"
+
 -- Session timer: 0 = timer 1 ("GES", total), 1 = timer 2 ("RUN")
 local SESSION_TIMER = 1
 
@@ -39,6 +45,40 @@ local function isCut()
 end
 
 local modelName = "?"
+local expoInput = EXPO_INPUT_FALLBACK
+
+-- Find the input index by name (input names in EdgeTX: "inputName")
+local function findExpoInput()
+  for i = 0, 31 do
+    local n = model.getInputsCount(i)
+    if n and n > 0 then
+      local line = model.getInput(i, 0)
+      if line and line.inputName == EXPO_INPUT_NAME then return i end
+    end
+  end
+  return EXPO_INPUT_FALLBACK
+end
+
+-- Expo of the active line: EdgeTX uses the first line whose switch is on.
+-- Returns a number in %, or nil if the line has no expo curve (e.g. custom curve)
+local CURVE_EXPO = 1
+local function steerExpo()
+  local n = model.getInputsCount(expoInput) or 0
+  for l = 0, n - 1 do
+    local line = model.getInput(expoInput, l)
+    if line then
+      local sw = line.switch or 0
+      if sw == 0 or (getSwitchValue and getSwitchValue(sw)) then
+        if line.curveType == CURVE_EXPO then
+          local v = line.curveValue or 0
+          if v >= -100 and v <= 100 then return v end
+        end
+        return nil
+      end
+    end
+  end
+  return nil
+end
 
 -- Seconds as mm:ss or h:mm:ss, negative once a countdown has expired
 local function fmtTime(s)
@@ -65,6 +105,7 @@ local function init()
   if info and info.name and info.name ~= "" then
     modelName = info.name
   end
+  expoInput = findExpoInput()
 end
 
 -- Convert -1024..1024 to whole percent (symmetric rounding)
@@ -124,29 +165,37 @@ local function drawChannels()
   end
 end
 
--- GVAR tiles: name in a black band, large value, fill bar at the bottom
+-- One tile: name in a black band, large centred value, fill bar.
+-- val = nil shows "--". With 4 tiles (31 px) there is no room for a % sign.
+local function drawTile(x, y, w, h, label, val, blink)
+  lcd.drawRectangle(x, y, w, h)
+  lcd.drawFilledRectangle(x, y, w, 8)
+  lcd.drawText(x + math.floor((w - #label * 5) / 2) + 1, y + 1, label, SMLSIZE + INVERS)
+  local txt = val and tostring(val) or "--"
+  local flags = MIDSIZE
+  if blink then flags = flags + BLINK end
+  -- MIDSIZE digits are about 8 px wide
+  lcd.drawText(x + math.floor((w - #txt * 8) / 2) + 1, y + 10, txt, flags)
+  -- Fill bar 0..100 %
+  local len = math.floor(math.min(math.abs(val or 0), 100) * (w - 4) / 100 + 0.5)
+  if len > 0 then
+    lcd.drawFilledRectangle(x + 2, y + h - 3, len, 2)
+  end
+end
+
+-- Tiles: 3 GVARs + steering expo
 local function drawGvars()
   local fm = getFlightMode()
-  local y, h, w = 29, 25, 42
+  local n = #GVARS + 1
+  local y, h = 29, 25
+  local w = math.floor((LCD_W - (n - 1)) / n)
   for i, g in ipairs(GVARS) do
-    local x = (i - 1) * (w + 1)
-    lcd.drawRectangle(x, y, w, h)
-    -- Header band
-    lcd.drawFilledRectangle(x, y, w, 8)
-    lcd.drawText(x + math.floor((w - #g.label * 5) / 2) + 1, y + 1, g.label, SMLSIZE + INVERS)
-    -- Large value, right-aligned before the % sign
     local val = model.getGlobalVariable(g.idx, fm) or 0
     -- 0 % blinks: steering/throttle would be dead
-    local flags = MIDSIZE + RIGHT
-    if val == 0 then flags = flags + BLINK end
-    lcd.drawText(x + w - 9, y + 10, tostring(val), flags)
-    lcd.drawText(x + w - 8, y + 14, "%", SMLSIZE)
-    -- Fill bar 0..100 %
-    local len = math.floor(math.min(math.abs(val), 100) * (w - 4) / 100 + 0.5)
-    if len > 0 then
-      lcd.drawFilledRectangle(x + 2, y + h - 3, len, 2)
-    end
+    drawTile((i - 1) * (w + 1), y, w, h, g.label, val, val == 0)
   end
+  -- Expo never blinks: 0 % is a deliberate setting
+  drawTile(#GVARS * (w + 1), y, w, h, EXPO_LABEL, steerExpo(), false)
 end
 
 local function drawFooter()
