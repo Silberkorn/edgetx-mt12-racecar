@@ -10,9 +10,10 @@
 --   |  100  |  100  |   50  |   10     |  a black band, large value (in %),
 --   | ===== | ===== | ==    | =        |  fill bar below
 --   EXP = expo of the currently active line of input "ST" (switched with SA)
---   | TX 250mW   ARMED      RUN  03:21 |  Footer: TX power, arming, session timer
+--   | TX 250mW   ARM         > 03:21 |  Footer: TX power, arming, session timer
 --   With throttle cut active (L1 on) the TH bar is replaced by
---   "THROTTLE CUT" and the footer shows "SAFE".
+--   "THROTTLE CUT" and the footer shows "CUT ON". The timer has a play
+--   triangle while it runs and a pause sign while it is stopped.
 --   +----------------------------------+
 
 -- Settings: which GVARs (0 = GV1) and which channels are shown
@@ -41,8 +42,8 @@ local SESSION_TIMER = 1
 local CUT_SWITCH = "ls1"
 local CUT_CHANNEL = 2  -- row of the channel monitor covered during cut
 
--- Footer: the ARMED box covers x 45..73, the timer label stays right of it
-local FOOTER_LABEL_MIN_X = 76
+-- Footer: a timer counts as running if its value changed within this time
+local RUN_HOLD = 150  -- 150 x 10 ms = 1.5 s
 
 -- Values determined once in init()
 local modelName = "?"
@@ -50,6 +51,10 @@ local expoInput = EXPO_INPUT_FALLBACK
 local battWarn = 0
 local cutId, txVoltId, tpwrId
 local chanIds = {}
+
+-- Timer run detection
+local lastTimerValue = nil
+local lastTimerChange = -1000
 
 -- Expo cache
 local expoValue = nil
@@ -257,6 +262,18 @@ local function drawGvars()
   drawTile(#GVARS * (w + 1), y, w, h, EXPO_LABEL, expoValue, false)
 end
 
+-- Play triangle (running) or pause sign (stopped), 3 px wide, 5 px high
+local function drawTimerIcon(x, y, running)
+  if running then
+    lcd.drawLine(x, y, x, y + 4, SOLID, FORCE)
+    lcd.drawLine(x + 1, y + 1, x + 1, y + 3, SOLID, FORCE)
+    lcd.drawPoint(x + 2, y + 2)
+  else
+    lcd.drawLine(x, y, x, y + 4, SOLID, FORCE)
+    lcd.drawLine(x + 2, y, x + 2, y + 4, SOLID, FORCE)
+  end
+end
+
 local function drawFooter(cut)
   local txt = "TX --"
   if getRSSI() > 0 then
@@ -270,25 +287,25 @@ local function drawFooter(cut)
     end
   end
   lcd.drawText(0, 57, txt, SMLSIZE)
-  -- Arming state in the middle: SAFE plain, ARMED inverted as a warning
+  -- Arming state in the middle: CUT ON plain, ARM inverted as a warning
   if cut then
-    lcd.drawText(49, 57, "SAFE", SMLSIZE)
+    lcd.drawText(59, 57, "CUT ON", SMLSIZE + CENTER)
   else
-    lcd.drawFilledRectangle(45, 56, 29, 8)
-    lcd.drawText(47, 57, "ARMED", SMLSIZE + INVERS)
+    lcd.drawFilledRectangle(49, 56, 19, 8)
+    lcd.drawText(59, 57, "ARM", SMLSIZE + INVERS + CENTER)
   end
   local tm = model.getTimer(SESSION_TIMER)
   if tm then
-    local label = (tm.name and tm.name ~= "") and tm.name or ("T" .. (SESSION_TIMER + 1))
-    label = string.sub(label, 1, 4)
     lcd.drawText(LCD_W - 1, 56, fmtTime(tm.value), RIGHT)
-    -- Place the label right next to the actual time; if it no longer fits
-    -- right of the ARMED box (long time), it is left out.
-    -- Small font is about 5 px per character.
-    local left = lcd.getLastLeftPos() - 2
-    if left - #label * 5 >= FOOTER_LABEL_MIN_X then
-      lcd.drawText(left, 57, label, SMLSIZE + RIGHT)
+    -- Is the timer running? Its value changed within the last RUN_HOLD
+    local now = getTime()
+    if tm.value ~= lastTimerValue then
+      if lastTimerValue ~= nil then lastTimerChange = now end
+      lastTimerValue = tm.value
     end
+    -- Place the symbol right next to the actual time
+    local x = lcd.getLastLeftPos() - 6
+    drawTimerIcon(x, 57, now - lastTimerChange < RUN_HOLD)
   end
 end
 

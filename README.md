@@ -15,7 +15,7 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
 ││ 100 ││ 100 ││  50 ││  10 │ │
 ││▬▬▬▬▬││▬▬▬▬▬││▬▬▬  ││▬    │ │  fill bar 0–100 %
 │└─────┘└─────┘└─────┘└─────┘ │
-│TX 250mW  ▓ARMED▓   RUN 03:21 │  TX power, arming state, session timer
+│TX 250mW   ▓ARM▓      ▶ 03:21 │  TX power, arming state, session timer
 └──────────────────────────────┘
 ```
 
@@ -37,7 +37,7 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
 
 ## Dashboard script (`SCRIPTS/TELEMETRY/dash.lua`)
 
-Shows the model name, TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, the three rate GVARs as tiles with a fill bar (a value of 0 blinks), the steering expo of the active line of input *ST* as a fourth tile, TX power (ELRS `TPWR` sensor), arming state and the session timer. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
+Shows the model name, TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, the three rate GVARs as tiles with a fill bar (a value of 0 blinks), the steering expo of the active line of input *ST* as a fourth tile, TX power (ELRS `TPWR` sensor), arming state (`ARM` inverted, `CUT ON` while throttle cut is active) and the session timer with a play triangle while it runs and a pause sign while it is stopped. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
 
 ## Installation
 
