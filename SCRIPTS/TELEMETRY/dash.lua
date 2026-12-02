@@ -12,7 +12,7 @@
 --   EXP = expo of the currently active line of input "ST" (switched with SA)
 --   | TX 250mW   ARM         > 03:21 |  Footer: TX power, arming, session timer
 --   With throttle cut active (L1 on) the TH bar is replaced by
---   "THROTTLE CUT" and the footer shows "CUT ON". The timer has a play
+--   "THROTTLE CUT" and the footer shows "DISARM". The timer has a play
 --   triangle while it runs and a pause sign while it is stopped.
 --   +----------------------------------+
 
@@ -287,9 +287,9 @@ local function drawFooter(cut)
     end
   end
   lcd.drawText(0, 57, txt, SMLSIZE)
-  -- Arming state in the middle: CUT ON plain, ARM inverted as a warning
+  -- Arming state in the middle: DISARM plain, ARM inverted as a warning
   if cut then
-    lcd.drawText(59, 57, "CUT ON", SMLSIZE + CENTER)
+    lcd.drawText(59, 57, "DISARM", SMLSIZE + CENTER)
   else
     lcd.drawFilledRectangle(49, 56, 19, 8)
     lcd.drawText(59, 57, "ARM", SMLSIZE + INVERS + CENTER)
