@@ -4,7 +4,7 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
 
 <img src="docs/mt12-dash.jpg" alt="dash telemetry script running on a RadioMaster MT12, throttle cut active" width="400">
 
-*The dashboard on the MT12 with throttle cut active (no receiver connected, so TX power shows `--`).*
+*The dashboard on the MT12 with throttle cut active and SA up (expo 0). No receiver is connected, so TX power shows `--`.*
 
 ```
 ┌──────────────────────────────┐
