@@ -28,6 +28,8 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
   - GV3 *Brk*: brake/reverse (50 %, T4)
 - **Safety:** SD toggles throttle cut (CH2 forced to neutral). The LED shows green when safe and red when armed. ELRS arming is on SD position 2.
 - **Session:** SB starts and stops the run timer (RUN), the total timer (GES), telemetry logging and the start/stop voice calls.
+  - Logging writes a CSV to `/LOGS` on the SD card every 0.2 s while the session is running.
+  - It is independent of arming: it also logs while throttle cut is active, and it does not log when the car is armed without a running session.
 - **Extras:** P2 sets the volume, SC takes a screenshot.
 - **Display:** telemetry page 1 is the `dash` script.
 - **Clean start:** timers are reset, no endpoints or trims are stored, receiver ID 5.
