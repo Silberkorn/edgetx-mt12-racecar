@@ -2,6 +2,10 @@
 
 A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster MT12** (EdgeTX 2.12, ExpressLRS), plus a driver dashboard telemetry script.
 
+<img src="docs/mt12-dash.jpg" alt="dash telemetry script running on a RadioMaster MT12, throttle cut active" width="400">
+
+*The dashboard on the MT12 with throttle cut active (no receiver connected, so TX power shows `--`).*
+
 ```
 ┌──────────────────────────────┐
 │▓RACECAR         7.7V  14:32 ▓│  model name, TX battery, clock
