@@ -30,6 +30,7 @@ local CHANNELS = {
 local EXPO_INPUT_NAME = "ST"
 local EXPO_INPUT_FALLBACK = 1  -- 0 = I1, 1 = I2
 local EXPO_LABEL = "EXP"
+local EXPO_INTERVAL = 20       -- re-evaluate expo every 20 x 10 ms = 0.2 s
 
 -- Session timer: 0 = timer 1 ("GES", total), 1 = timer 2 ("RUN")
 local SESSION_TIMER = 1
@@ -40,12 +41,36 @@ local SESSION_TIMER = 1
 local CUT_SWITCH = "ls1"
 local CUT_CHANNEL = 2  -- row of the channel monitor covered during cut
 
-local function isCut()
-  return (getValue(CUT_SWITCH) or 0) > 0
-end
+-- Footer: the ARMED box covers x 45..73, the timer label stays right of it
+local FOOTER_LABEL_MIN_X = 76
 
+-- Values determined once in init()
 local modelName = "?"
 local expoInput = EXPO_INPUT_FALLBACK
+local battWarn = 0
+local cutId, txVoltId, tpwrId
+local chanIds = {}
+
+-- Expo cache
+local expoValue = nil
+local expoTime = -1000
+
+-- Translate a source name into its numeric id once (getValue with an id
+-- is faster). Returns nil if the source is unknown (e.g. sensor not
+-- discovered yet).
+local function resolve(name)
+  local f = getFieldInfo(name)
+  return f and f.id or nil
+end
+
+-- Value of a source: by id if known, otherwise by name
+local function value(id, name)
+  return getValue(id or name) or 0
+end
+
+local function isCut()
+  return value(cutId, CUT_SWITCH) > 0
+end
 
 -- Find the input index by name (input names in EdgeTX: "inputName")
 local function findExpoInput()
@@ -59,21 +84,40 @@ local function findExpoInput()
   return EXPO_INPUT_FALLBACK
 end
 
--- Expo of the active line: EdgeTX uses the first line whose switch is on.
--- Returns a number in %, or nil if the line has no expo curve (e.g. custom curve)
+-- Is bit fm set in a flight mode mask? (set = line disabled in that mode)
+local function fmDisabled(mask, fm)
+  return math.floor((mask or 0) / (2 ^ fm)) % 2 == 1
+end
+
+-- Pick the active line the same way the EdgeTX mixer does (applyExpos):
+-- the first line that is enabled in the current flight mode, whose switch
+-- is on and whose side matches the sign of the source.
+-- Returns expo in %, 0 without a curve, nil for another curve type or a GVAR expo
 local CURVE_EXPO = 1
 local function steerExpo()
+  local fm = getFlightMode()
   local n = model.getInputsCount(expoInput) or 0
   for l = 0, n - 1 do
     local line = model.getInput(expoInput, l)
-    if line then
+    if line and not fmDisabled(line.flightModes, fm) then
       local sw = line.switch or 0
       if sw == 0 or (getSwitchValue and getSwitchValue(sw)) then
-        if line.curveType == CURVE_EXPO then
-          local v = line.curveValue or 0
-          if v >= -100 and v <= 100 then return v end
+        -- Side: bit 1 = negative half, bit 2 = positive half
+        local side = line.side or 3
+        local src = line.source or 0
+        local v = getValue(math.abs(src)) or 0
+        if src < 0 then v = -v end
+        local ok = (v < 0 and side % 2 == 1) or (v >= 0 and side >= 2)
+        if ok then
+          local cv = line.curveValue or 0
+          -- The mixer only applies a curve when its value is not 0
+          if cv == 0 then return 0 end
+          -- Values outside -100..100 come from a GVAR/source
+          if line.curveType == CURVE_EXPO and cv >= -100 and cv <= 100 then
+            return cv
+          end
+          return nil
         end
-        return nil
       end
     end
   end
@@ -106,6 +150,13 @@ local function init()
     modelName = info.name
   end
   expoInput = findExpoInput()
+  battWarn = getGeneralSettings().battWarn or 0
+  cutId = resolve(CUT_SWITCH)
+  txVoltId = resolve("tx-voltage")
+  tpwrId = resolve("TPWR")
+  for i, ch in ipairs(CHANNELS) do
+    chanIds[i] = resolve(ch.src)
+  end
 end
 
 -- Convert -1024..1024 to whole percent (symmetric rounding)
@@ -115,19 +166,19 @@ local function toPct(v)
   return -math.floor(-p + 0.5)
 end
 
--- Bar with centre line, filled from the centre to the left/right
+-- Bar with centre line, filled from the centre to the left/right.
+-- Both halves are computed separately so each reaches its border.
 local function drawBar(x, y, w, h, v)
   lcd.drawRectangle(x, y, w, h)
   local mid = x + math.floor(w / 2)
-  local half = math.floor(w / 2) - 1
-  local len = math.floor(math.abs(v) * half / 1024 + 0.5)
-  if len > half then len = half end
-  if len > 0 then
-    if v > 0 then
-      lcd.drawFilledRectangle(mid + 1, y + 1, len, h - 2)
-    else
-      lcd.drawFilledRectangle(mid - len, y + 1, len, h - 2)
-    end
+  local halfL = mid - x - 1          -- pixels between left border and centre
+  local halfR = x + w - 2 - mid      -- pixels between centre and right border
+  if v > 0 then
+    local len = math.min(math.floor(v * halfR / 1024 + 0.5), halfR)
+    if len > 0 then lcd.drawFilledRectangle(mid + 1, y + 1, len, h - 2) end
+  elseif v < 0 then
+    local len = math.min(math.floor(-v * halfL / 1024 + 0.5), halfL)
+    if len > 0 then lcd.drawFilledRectangle(mid - len, y + 1, len, h - 2) end
   end
   lcd.drawLine(mid, y - 1, mid, y + h, SOLID, FORCE)
 end
@@ -139,23 +190,22 @@ local function drawHeader()
   local sep = (t.sec % 2 == 0) and ":" or " "
   lcd.drawText(LCD_W - 2, 1, string.format("%02d%s%02d", t.hour, sep, t.min), INVERS + RIGHT)
   -- TX battery left of the clock, blinks below the radio's battery warning
-  local tx = getValue("tx-voltage")
+  local tx = value(txVoltId, "tx-voltage")
   local flags = INVERS + RIGHT
-  local warn = getGeneralSettings().battWarn or 0
-  if tx and tx > 0 and tx < warn then flags = flags + BLINK end
+  if tx > 0 and tx < battWarn then flags = flags + BLINK end
   lcd.drawText(LCD_W - 36, 1, fmtVolt(tx), flags)
 end
 
-local function drawChannels()
-  local cut = isCut()
+local function drawChannels(cut)
   for i, ch in ipairs(CHANNELS) do
     local y = 11 + (i - 1) * 9
-    local v = getValue(ch.src) or 0
+    local v = value(chanIds[i], ch.src)
     lcd.drawText(0, y, ch.label, SMLSIZE)
     if cut and i == CUT_CHANNEL then
-      -- Throttle locked: replace the bar with an inverted box
-      lcd.drawFilledRectangle(12, y, 86, 7)
-      lcd.drawText(31, y + 1, "THROTTLE CUT", SMLSIZE + INVERS)
+      -- Throttle locked: replace the bar with an inverted box.
+      -- Inverted small text covers rows y .. y+7, hence 8 px high.
+      lcd.drawFilledRectangle(12, y, 86, 8)
+      lcd.drawText(12 + 43, y + 1, "THROTTLE CUT", SMLSIZE + INVERS + CENTER)
     else
       drawBar(12, y, 86, 7, v)
     end
@@ -167,15 +217,18 @@ end
 
 -- One tile: name in a black band, large centred value, fill bar.
 -- val = nil shows "--". With 4 tiles (31 px) there is no room for a % sign.
+-- Values longer than 4 characters (e.g. -1024) do not fit in MIDSIZE and
+-- are drawn small.
 local function drawTile(x, y, w, h, label, val, blink)
+  local cx = x + math.floor(w / 2)
   lcd.drawRectangle(x, y, w, h)
   lcd.drawFilledRectangle(x, y, w, 8)
-  lcd.drawText(x + math.floor((w - #label * 5) / 2) + 1, y + 1, label, SMLSIZE + INVERS)
+  lcd.drawText(cx, y + 1, label, SMLSIZE + INVERS + CENTER)
   local txt = val and tostring(val) or "--"
-  local flags = MIDSIZE
+  local flags, ty = MIDSIZE, y + 10
+  if #txt > 4 then flags, ty = SMLSIZE, y + 13 end
   if blink then flags = flags + BLINK end
-  -- MIDSIZE digits are about 8 px wide
-  lcd.drawText(x + math.floor((w - #txt * 8) / 2) + 1, y + 10, txt, flags)
+  lcd.drawText(cx, ty, txt, flags + CENTER)
   -- Fill bar 0..100 %
   local len = math.floor(math.min(math.abs(val or 0), 100) * (w - 4) / 100 + 0.5)
   if len > 0 then
@@ -194,14 +247,22 @@ local function drawGvars()
     -- 0 % blinks: steering/throttle would be dead
     drawTile((i - 1) * (w + 1), y, w, h, g.label, val, val == 0)
   end
+  -- Re-evaluate expo only every EXPO_INTERVAL (saves CPU time)
+  local now = getTime()
+  if now - expoTime >= EXPO_INTERVAL then
+    expoValue = steerExpo()
+    expoTime = now
+  end
   -- Expo never blinks: 0 % is a deliberate setting
-  drawTile(#GVARS * (w + 1), y, w, h, EXPO_LABEL, steerExpo(), false)
+  drawTile(#GVARS * (w + 1), y, w, h, EXPO_LABEL, expoValue, false)
 end
 
-local function drawFooter()
+local function drawFooter(cut)
   local txt = "TX --"
   if getRSSI() > 0 then
-    local pwr = getValue("TPWR") or 0
+    -- The TPWR sensor only exists once telemetry has been discovered
+    if not tpwrId then tpwrId = resolve("TPWR") end
+    local pwr = tpwrId and (getValue(tpwrId) or 0) or 0
     if pwr >= 1000 then
       txt = string.format("TX %.1fW", pwr / 1000)
     else
@@ -210,28 +271,34 @@ local function drawFooter()
   end
   lcd.drawText(0, 57, txt, SMLSIZE)
   -- Arming state in the middle: SAFE plain, ARMED inverted as a warning
-  if isCut() then
+  if cut then
     lcd.drawText(49, 57, "SAFE", SMLSIZE)
   else
-    lcd.drawFilledRectangle(45, 56, 25, 8)
+    lcd.drawFilledRectangle(45, 56, 29, 8)
     lcd.drawText(47, 57, "ARMED", SMLSIZE + INVERS)
   end
   local tm = model.getTimer(SESSION_TIMER)
   if tm then
     local label = (tm.name and tm.name ~= "") and tm.name or ("T" .. (SESSION_TIMER + 1))
-    local t = fmtTime(tm.value)
-    lcd.drawText(LCD_W - 1, 56, t, RIGHT)
-    -- Normal font is ~6 px per character: place the label left of the time
-    lcd.drawText(LCD_W - 3 - #t * 6, 57, label, SMLSIZE + RIGHT)
+    label = string.sub(label, 1, 4)
+    lcd.drawText(LCD_W - 1, 56, fmtTime(tm.value), RIGHT)
+    -- Place the label right next to the actual time; if it no longer fits
+    -- right of the ARMED box (long time), it is left out.
+    -- Small font is about 5 px per character.
+    local left = lcd.getLastLeftPos() - 2
+    if left - #label * 5 >= FOOTER_LABEL_MIN_X then
+      lcd.drawText(left, 57, label, SMLSIZE + RIGHT)
+    end
   end
 end
 
 local function run(event)
+  local cut = isCut()
   lcd.clear()
   drawHeader()
-  drawChannels()
+  drawChannels(cut)
   drawGvars()
-  drawFooter()
+  drawFooter(cut)
   return 0
 end
 
