@@ -6,6 +6,29 @@ Includes a ready-made base model for the car, set up by the **Race Setup** wizar
 
 <p align="center"><img src="docs/pitbox-screens.gif" alt="MT12 PitBox screens on a RadioMaster MT12: dashboard, steering page, Race Setup new car, car created, ELRS settings" width="480"></p>
 
+## Why PitBox?
+
+The MT12 is a great radio for RC racing, but getting it race ready is hard for many drivers:
+
+- **RadioMaster's RM OS** (beta) is not race ready yet. It uses classic menus and still lacks things racers need, for example trimming the brake rate during a run, and its home screen is very basic.
+- **RadioMaster's MT12 Racing Lua** has many features, but it is far too complicated to set up: mixers installed by hand, many menus to work through, and the scripts are compiled, so nobody can read or adapt them.
+- **Plain EdgeTX** can do all of it, but only for people who know their way around inputs, mixes, logical switches and special functions.
+
+PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
+
+### What you get
+
+- **A new car in minutes:** the Race Setup wizard creates the model, picks a free receiver ID and guides you through steering, throttle and failsafe. No EdgeTX menus, no renaming of model files.
+- **ELRS set up for racing:** 500 Hz, Wide switch mode, telemetry 1:32, 100 mW (EU) or 250 mW (FCC) with dynamic power, set by the wizard.
+- **Adjust everything at the track:** rates on the trims, drive aids on their own page (steer cut also on T5), steering end points, center and expo on the steering page, run time on the dashboard. All with the rotary, no menus.
+- **Drive aids without a mixer script:** soft launch, steer cut, corner brake and steer limit are plain EdgeTX mixes. The car is never driven by Lua: if a script stops, steering and throttle keep working.
+- **A dashboard made for racing:** steering and throttle output, rates, expo, TX power, arming state and a run timer that counts down and announces the last minutes.
+- **Safe by default:** throttle cut and ELRS arming on SD, LED shows the state.
+- **Open and readable:** MIT license, plain Lua and YAML, comments in every file. Drive aid profiles and settings are tables at the top of the scripts, easy to change.
+- **Stock EdgeTX 2.12:** no custom firmware, nothing to flash. Copy the `SCRIPTS` folder to the SD card and start Race Setup.
+
+### The dashboard at a glance
+
 ```
 ┌──────────────────────────────┐
 │▓RACECAR         7.7V  14:32 ▓│  model name, TX battery, clock
