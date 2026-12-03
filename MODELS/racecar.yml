@@ -68,8 +68,28 @@ mixData:
    speedDown: 0
    name: "ST"
  -
+   destCh: 0
+   srcRaw: "ch(12)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: MUL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "SLim"
+ -
    destCh: 1
-   srcRaw: "I0"
+   srcRaw: "ch(8)"
    carryTrim: 0
    mixWarn: 0
    mltpx: ADD
@@ -86,22 +106,288 @@ mixData:
    delayDown: 0
    speedUp: 0
    speedDown: 0
-   name: "TH"
-expoData: 
+   name: "Gas"
  -
-   mode: 1
-   scale: 0
-   trimSource: 1
-   srcRaw: "TH"
-   weight: "gv(2)"
+   destCh: 1
+   srcRaw: "ch(9)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
    offset: 0
    swtch: "NONE"
    curve: 
       type: 1
       value: 0
-   chn: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Brems"
+ -
+   destCh: 8
+   srcRaw: "I0"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
    flightModes: 000000000
-   name: ""
+   weight: 100
+   offset: 0
+   swtch: "L3"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Lch0"
+ -
+   destCh: 8
+   srcRaw: "I0"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "L4"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 6
+   speedDown: 0
+   name: "Lch1"
+ -
+   destCh: 8
+   srcRaw: "I0"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "L5"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 12
+   speedDown: 0
+   name: "Lch2"
+ -
+   destCh: 8
+   srcRaw: "I0"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "L6"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 20
+   speedDown: 0
+   name: "Lch3"
+ -
+   destCh: 8
+   srcRaw: "ch(10)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: MUL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Cut"
+ -
+   destCh: 9
+   srcRaw: "I2"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "Brems"
+ -
+   destCh: 9
+   srcRaw: "ch(11)"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: MUL
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "CBrk"
+ -
+   destCh: 10
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "100%"
+ -
+   destCh: 10
+   srcRaw: "ST"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "!gv(4)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 2
+      value: 3
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "-Cut"
+ -
+   destCh: 11
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "100%"
+ -
+   destCh: 11
+   srcRaw: "ST"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "!gv(5)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 2
+      value: 3
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "-CBrk"
+ -
+   destCh: 12
+   srcRaw: "MAX"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: 100
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "100%"
+ -
+   destCh: 12
+   srcRaw: "TH"
+   carryTrim: 0
+   mixWarn: 0
+   mltpx: ADD
+   delayPrec: 0
+   speedPrec: 0
+   flightModes: 000000000
+   weight: "!gv(6)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 2
+      value: 1
+   delayUp: 0
+   delayDown: 0
+   speedUp: 0
+   speedDown: 0
+   name: "-SLim"
+expoData: 
  -
    mode: 2
    scale: 0
@@ -158,6 +444,20 @@ expoData:
    chn: 1
    flightModes: 000000000
    name: "Ex20"
+ -
+   mode: 1
+   scale: 0
+   trimSource: 1
+   srcRaw: "TH"
+   weight: "gv(2)"
+   offset: 0
+   swtch: "NONE"
+   curve: 
+      type: 1
+      value: 0
+   chn: 2
+   flightModes: 000000000
+   name: ""
 logicalSw: 
    0:
       func: FUNC_STICKY
@@ -170,6 +470,38 @@ logicalSw:
    1:
       func: FUNC_STICKY
       def: "SB2,SB2"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   2:
+      func: FUNC_VEQUAL
+      def: "gv(3),0"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   3:
+      func: FUNC_VEQUAL
+      def: "gv(3),1"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   4:
+      func: FUNC_VEQUAL
+      def: "gv(3),2"
+      andsw: "NONE"
+      lsPersist: 0
+      lsState: 0
+      delay: 0
+      duration: 0
+   5:
+      func: FUNC_VEQUAL
+      def: "gv(3),3"
       andsw: "NONE"
       lsPersist: 0
       lsState: 0
@@ -217,6 +549,10 @@ customFn:
       func: ADJUST_GVAR
       def: "2,Src,T4,1"
    10:
+      swtch: "ON"
+      func: ADJUST_GVAR
+      def: "4,Src,T5,1"
+   11:
       swtch: "SC2"
       func: SCREENSHOT
       def: "1"
@@ -271,6 +607,34 @@ gvars:
       popup: 1
       prec: 0
       unit: 0
+   3:
+      name: "Lch"
+      min: 1024
+      max: 1021
+      popup: 1
+      prec: 0
+      unit: 0
+   4:
+      name: "Cut"
+      min: 1024
+      max: 924
+      popup: 1
+      prec: 0
+      unit: 0
+   5:
+      name: "CBk"
+      min: 1024
+      max: 924
+      popup: 1
+      prec: 0
+      unit: 0
+   6:
+      name: "SLm"
+      min: 1024
+      max: 924
+      popup: 1
+      prec: 0
+      unit: 0
 rssiSource: none
 rfAlarms: 
    warning: 45
@@ -301,9 +665,11 @@ trainerData:
    pulsePol: 0
 inputNames: 
    0:
-      val: "TH"
+      val: "GAS"
    1:
       val: "ST"
+   2:
+      val: "BRK"
 potsWarnEnabled: 0
 telemetrySensors: 
    0:
@@ -578,6 +944,11 @@ screens:
       u: 
          script: 
             file: "dash"
+   1:
+      type: SCRIPT
+      u: 
+         script: 
+            file: "aids"
 view: 0
 modelRegistrationID: ""
 usbJoystickExtMode: 0
