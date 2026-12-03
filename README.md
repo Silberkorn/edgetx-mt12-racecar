@@ -6,10 +6,6 @@ Includes a ready-made base model for the car, set up by the **Race Setup** wizar
 
 <p align="center"><img src="docs/pitbox-screens.gif" alt="MT12 PitBox screens on a RadioMaster MT12: dashboard, steering page, Race Setup new car, car created, ELRS settings" width="480"></p>
 
-<img src="docs/mt12-dash.jpg" alt="dashboard on a RadioMaster MT12: throttle cut active, run timer counting down" width="300"> <img src="docs/mt12-steering.jpg" alt="steering page with end points, center and expo per SA position" width="300">
-
-*Left: the dashboard with throttle cut active and the run timer counting down (paused). Right: the steering page. No receiver is connected, so TX power shows `--`.*
-
 ```
 ┌──────────────────────────────┐
 │▓RACECAR         7.7V  14:32 ▓│  model name, TX battery, clock
@@ -120,10 +116,6 @@ Third telemetry page: adjust the steering end points, center and the steering ex
 ## Race Setup wizard (`SCRIPTS/TOOLS/RaceSetup.lua`)
 
 Gets a new car ready without any EdgeTX menu. Wheels up for phase 2!
-
-<img src="docs/race-setup-new-car.jpg" alt="Race Setup: new car with suggested name, receiver ID and slot" width="250"> <img src="docs/race-setup-created.jpg" alt="Race Setup: car created, restart the radio" width="250"> <img src="docs/race-setup-elrs.jpg" alt="Race Setup step 1: ELRS settings with region choice" width="250">
-
-*New car, car created, step 1 ELRS settings.*
 
 **Phase 1, New car** (no car needed):
 
