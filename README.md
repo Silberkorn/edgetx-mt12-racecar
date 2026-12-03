@@ -4,6 +4,8 @@ Setup wizard, dashboard, drive aids and steering page for 2-channel electric RC 
 
 Includes a ready-made base model for the car, set up by the **Race Setup** wizard in a few steps.
 
+**Found a bug or have a wish?** Please [tell us](#feedback-bugs-and-wishes), every report helps.
+
 <p align="center"><img src="docs/pitbox-screens.gif" alt="MT12 PitBox screens on a RadioMaster MT12: dashboard, steering page, Race Setup new car, car created, ELRS settings" width="480"></p>
 
 ## Why PitBox?
@@ -125,7 +127,7 @@ Third telemetry page: adjust the steering end points, center and the steering ex
 
 ## Installation
 
-> **Tested with EdgeTX 2.12.6 only.** Other 2.12.x versions will probably work but have not been checked yet. If you try one, please report it in an issue.
+> **Tested with EdgeTX 2.12.6 only.** Other 2.12.x versions will probably work but have not been checked yet. If you try one, please [report it](#feedback-bugs-and-wishes).
 
 1. Connect the MT12 via USB in storage mode.
 2. Copy the folder `SCRIPTS` to the SD card (it merges with the existing `SCRIPTS` folder): `TELEMETRY/dash.lua`, `TELEMETRY/aids.lua`, `TELEMETRY/steer.lua`, `TOOLS/RaceSetup.lua` and the folder `RACE/`.
@@ -167,6 +169,16 @@ Gets a new car ready without any EdgeTX menu. Wheels up for phase 2!
 The profiles are a table at the top of `SCRIPTS/RACE/setup2.lua`.
 
 EXIT leaves the wizard at any step; it continues there next time. As long as the setup is not finished, the dashboard shows a blinking *SETUP>TOOLS* instead of the model name. GV9 (*Set*) holds the next step (0 = done). In a finished car, **Race Setup → Set up this car** runs phase 2 again, e.g. after changing the servo.
+
+## Feedback, bugs and wishes
+
+PitBox is young, and it gets better with every report from the track. Please tell us:
+
+- **Something does not work?** [Report a bug](https://github.com/Silberkorn/mt12-pitbox/issues/new?template=bug_report.yml). Please add your EdgeTX version and, if you can, a screenshot (SC on the MT12).
+- **An idea or a wish?** [Suggest a feature](https://github.com/Silberkorn/mt12-pitbox/issues/new?template=feature_request.yml).
+- **Tried it with another EdgeTX version?** Let us know if it works, so we can add it to the tested list.
+
+All issues: <https://github.com/Silberkorn/mt12-pitbox/issues>
 
 ## License
 

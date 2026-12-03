@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options:
+        - Race Setup wizard
+        - Dashboard
+        - Drive aids page
+        - Steering page
+        - Model template
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: edgetx
+    attributes:
+      label: EdgeTX version
+      description: SYS > Version, e.g. 2.12.6
+    validations:
+      required: true
+  - type: input
+    id: elrs
+    attributes:
+      label: ELRS version (TX module and receiver)
+      description: SYS > Tools > ExpressLRS shows the TX version
+  - type: textarea
+    id: more
+    attributes:
+      label: Screenshots or more details
+      description: A screenshot from the radio (SC) or a photo of the screen helps a lot.

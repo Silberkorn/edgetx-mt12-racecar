@@ -1,0 +1,16 @@
+name: Feature request
+description: An idea or wish for PitBox
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the idea and what it would help you with at the track.
+    validations:
+      required: true
+  - type: input
+    id: class
+    attributes:
+      label: Your car / racing class (optional)
+      description: e.g. 1/10 touring car, 1/8 buggy, crawler
