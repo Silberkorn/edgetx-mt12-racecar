@@ -1,4 +1,5 @@
 -- dash.lua - Driver dashboard for the RadioMaster MT12 (128x64, EdgeTX 2.12)
+-- Part of MT12 PitBox (MIT license)
 -- Location on the SD card: /SCRIPTS/TELEMETRY/dash.lua
 --
 -- Layout (inspired by Sanwa M17 / Futaba 10PX / Flysky Noble home screens):
@@ -22,9 +23,13 @@ local GVARS = {
   { idx = 1, label = "THR", sub = "FWD" },
   { idx = 2, label = "BRK", sub = "" },
 }
+-- out = output index (0 = CH1). Shown is the real channel output after
+-- end points and center (getOutputValue), not the mixer value ("ch1"
+-- in getValue is before the limits). A reversed channel is turned back
+-- for the display, so right/gas stay on the right side.
 local CHANNELS = {
-  { src = "ch1", label = "ST" },
-  { src = "ch2", label = "TH" },
+  { out = 0, label = "ST" },
+  { out = 1, label = "TH" },
 }
 
 -- Expo tile: the input with this name is looked up (fallback: input index below)
@@ -36,11 +41,28 @@ local EXPO_INTERVAL = 20       -- re-evaluate expo every 20 x 10 ms = 0.2 s
 -- Session timer: 0 = timer 1 ("GES", total), 1 = timer 2 ("RUN")
 local SESSION_TIMER = 1
 
+-- Run time (countdown of the session timer), set on the dashboard:
+-- ENTER while the timer is stopped, rotary changes the time, ENTER sets it
+-- and resets the timer, EXIT cancels
+local RUN_STEP = 15                       -- seconds per rotary step
+local RUN_MIN, RUN_MAX = 30, 3600         -- 0:30 .. 60:00
+local RUN_DEFAULT = 300                   -- if the timer counts up (start 0)
+
+-- Remaining time is announced at these values (seconds) while the run
+-- timer counts down. EdgeTX's own minute call is off in the model, it
+-- would announce every minute. The last seconds are counted down by
+-- EdgeTX itself (timer countdown: voice).
+local ANNOUNCE = { 180, 120, 60 }
+
 -- Throttle cut / arming: logical switch L1 (toggled with SD).
 -- L1 on  = CH2 held at 0 by a special function (throttle cut, LED green)
 -- L1 off = armed, throttle live (LED red)
 local CUT_SWITCH = "ls1"
 local CUT_CHANNEL = 2  -- row of the channel monitor covered during cut
+
+-- Race Setup: GV9 > 0 = setup not finished, the header shows a hint
+-- instead of the model name (see /SCRIPTS/TOOLS/RaceSetup.lua)
+local SETUP_GV = 8
 
 -- Footer: a timer counts as running if its value changed within this time
 local RUN_HOLD = 150  -- 150 x 10 ms = 1.5 s
@@ -50,11 +72,14 @@ local modelName = "?"
 local expoInput = EXPO_INPUT_FALLBACK
 local battWarn = 0
 local cutId, txVoltId, tpwrId
-local chanIds = {}
+local revert = {}            -- per channel: output reversed? (cached)
+local revertTime = -1000
 
 -- Timer run detection
 local lastTimerValue = nil
 local lastTimerChange = -1000
+local editRun = nil          -- run time in seconds while editing, else nil
+local announceLast = nil     -- run timer value at the last background call
 
 -- Expo cache
 local expoValue = nil
@@ -159,9 +184,21 @@ local function init()
   cutId = resolve(CUT_SWITCH)
   txVoltId = resolve("tx-voltage")
   tpwrId = resolve("TPWR")
-  for i, ch in ipairs(CHANNELS) do
-    chanIds[i] = resolve(ch.src)
+end
+
+-- Channel output in -1024..1024 as the driver sees it
+local function outValue(ch)
+  local now = getTime()
+  if now - revertTime > 100 then     -- re-read the revert flags once a second
+    revertTime = now
+    for _, c in ipairs(CHANNELS) do
+      local o = model.getOutput(c.out)
+      revert[c.out] = o and o.revert == 1
+    end
   end
+  local v = getOutputValue(ch.out) or 0
+  if revert[ch.out] then v = -v end
+  return v
 end
 
 -- Convert -1024..1024 to whole percent (symmetric rounding)
@@ -190,7 +227,11 @@ end
 
 local function drawHeader()
   lcd.drawFilledRectangle(0, 0, LCD_W, 9)
-  lcd.drawText(2, 1, modelName, INVERS)
+  if (model.getGlobalVariable(SETUP_GV, 0) or 0) > 0 then
+    lcd.drawText(2, 1, "SETUP>TOOLS", INVERS + BLINK)
+  else
+    lcd.drawText(2, 1, modelName, INVERS)
+  end
   local t = getDateTime()
   local sep = (t.sec % 2 == 0) and ":" or " "
   lcd.drawText(LCD_W - 2, 1, string.format("%02d%s%02d", t.hour, sep, t.min), INVERS + RIGHT)
@@ -204,7 +245,7 @@ end
 local function drawChannels(cut)
   for i, ch in ipairs(CHANNELS) do
     local y = 11 + (i - 1) * 9
-    local v = value(chanIds[i], ch.src)
+    local v = outValue(ch)
     lcd.drawText(0, y, ch.label, SMLSIZE)
     if cut and i == CUT_CHANNEL then
       -- Throttle locked: replace the bar with an inverted box.
@@ -295,7 +336,11 @@ local function drawFooter(cut)
     lcd.drawText(59, 57, "ARM", SMLSIZE + INVERS + CENTER)
   end
   local tm = model.getTimer(SESSION_TIMER)
-  if tm then
+  if editRun then
+    -- Editing the run time: inverted and blinking
+    lcd.drawText(LCD_W - 1, 56, fmtTime(editRun), RIGHT + INVERS + BLINK)
+    lcd.drawText(lcd.getLastLeftPos() - 2, 57, "RUN", SMLSIZE + RIGHT)
+  elseif tm then
     lcd.drawText(LCD_W - 1, 56, fmtTime(tm.value), RIGHT)
     -- Is the timer running? Its value changed within the last RUN_HOLD
     local now = getTime()
@@ -309,7 +354,46 @@ local function drawFooter(cut)
   end
 end
 
+local function timerRunning()
+  return getTime() - lastTimerChange < RUN_HOLD
+end
+
+local function handle(event)
+  if event == nil or event == 0 then return end
+  if editRun then
+    if event == EVT_VIRTUAL_NEXT then
+      editRun = math.min(RUN_MAX, editRun + RUN_STEP)
+    elseif event == EVT_VIRTUAL_PREV then
+      editRun = math.max(RUN_MIN, editRun - RUN_STEP)
+    elseif event == EVT_VIRTUAL_ENTER then
+      model.setTimer(SESSION_TIMER, { start = editRun })
+      model.resetTimer(SESSION_TIMER)     -- back to the full run time
+      lastTimerValue = nil
+      editRun = nil
+    elseif event == EVT_VIRTUAL_EXIT then
+      editRun = nil
+    end
+  elseif event == EVT_VIRTUAL_ENTER and not timerRunning() then
+    local tm = model.getTimer(SESSION_TIMER)
+    editRun = (tm and tm.start and tm.start > 0) and tm.start or RUN_DEFAULT
+  end
+end
+
+-- Runs all the time, also while another page is shown
+local function background()
+  local tm = model.getTimer(SESSION_TIMER)
+  if not tm or not tm.start or tm.start <= 0 then announceLast = nil return end
+  local v = tm.value
+  if announceLast and v < announceLast then        -- counting down
+    for _, a in ipairs(ANNOUNCE) do
+      if announceLast > a and v <= a then playDuration(a) end
+    end
+  end
+  announceLast = v
+end
+
 local function run(event)
+  handle(event)
   local cut = isCut()
   lcd.clear()
   drawHeader()
@@ -319,4 +403,4 @@ local function run(event)
   return 0
 end
 
-return { init = init, run = run }
+return { init = init, run = run, background = background }
