@@ -635,6 +635,13 @@ gvars:
       popup: 1
       prec: 0
       unit: 0
+   8:
+      name: "Set"
+      min: 1024
+      max: 1015
+      popup: 0
+      prec: 0
+      unit: 0
 rssiSource: none
 rfAlarms: 
    warning: 45
@@ -949,6 +956,11 @@ screens:
       u: 
          script: 
             file: "aids"
+   2:
+      type: SCRIPT
+      u: 
+         script: 
+            file: "steer"
 view: 0
 modelRegistrationID: ""
 usbJoystickExtMode: 0

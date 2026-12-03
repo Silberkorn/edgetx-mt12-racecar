@@ -1,4 +1,5 @@
 -- dash.lua - Driver dashboard for the RadioMaster MT12 (128x64, EdgeTX 2.12)
+-- Part of MT12 PitBox (MIT license)
 -- Location on the SD card: /SCRIPTS/TELEMETRY/dash.lua
 --
 -- Layout (inspired by Sanwa M17 / Futaba 10PX / Flysky Noble home screens):
@@ -22,9 +23,13 @@ local GVARS = {
   { idx = 1, label = "THR", sub = "FWD" },
   { idx = 2, label = "BRK", sub = "" },
 }
+-- out = output index (0 = CH1). Shown is the real channel output after
+-- end points and center (getOutputValue), not the mixer value ("ch1"
+-- in getValue is before the limits). A reversed channel is turned back
+-- for the display, so right/gas stay on the right side.
 local CHANNELS = {
-  { src = "ch1", label = "ST" },
-  { src = "ch2", label = "TH" },
+  { out = 0, label = "ST" },
+  { out = 1, label = "TH" },
 }
 
 -- Expo tile: the input with this name is looked up (fallback: input index below)
@@ -42,6 +47,10 @@ local SESSION_TIMER = 1
 local CUT_SWITCH = "ls1"
 local CUT_CHANNEL = 2  -- row of the channel monitor covered during cut
 
+-- Race Setup: GV9 > 0 = setup not finished, the header shows a hint
+-- instead of the model name (see /SCRIPTS/TOOLS/RaceSetup.lua)
+local SETUP_GV = 8
+
 -- Footer: a timer counts as running if its value changed within this time
 local RUN_HOLD = 150  -- 150 x 10 ms = 1.5 s
 
@@ -50,7 +59,8 @@ local modelName = "?"
 local expoInput = EXPO_INPUT_FALLBACK
 local battWarn = 0
 local cutId, txVoltId, tpwrId
-local chanIds = {}
+local revert = {}            -- per channel: output reversed? (cached)
+local revertTime = -1000
 
 -- Timer run detection
 local lastTimerValue = nil
@@ -159,9 +169,21 @@ local function init()
   cutId = resolve(CUT_SWITCH)
   txVoltId = resolve("tx-voltage")
   tpwrId = resolve("TPWR")
-  for i, ch in ipairs(CHANNELS) do
-    chanIds[i] = resolve(ch.src)
+end
+
+-- Channel output in -1024..1024 as the driver sees it
+local function outValue(ch)
+  local now = getTime()
+  if now - revertTime > 100 then     -- re-read the revert flags once a second
+    revertTime = now
+    for _, c in ipairs(CHANNELS) do
+      local o = model.getOutput(c.out)
+      revert[c.out] = o and o.revert == 1
+    end
   end
+  local v = getOutputValue(ch.out) or 0
+  if revert[ch.out] then v = -v end
+  return v
 end
 
 -- Convert -1024..1024 to whole percent (symmetric rounding)
@@ -190,7 +212,11 @@ end
 
 local function drawHeader()
   lcd.drawFilledRectangle(0, 0, LCD_W, 9)
-  lcd.drawText(2, 1, modelName, INVERS)
+  if (model.getGlobalVariable(SETUP_GV, 0) or 0) > 0 then
+    lcd.drawText(2, 1, "SETUP>TOOLS", INVERS + BLINK)
+  else
+    lcd.drawText(2, 1, modelName, INVERS)
+  end
   local t = getDateTime()
   local sep = (t.sec % 2 == 0) and ":" or " "
   lcd.drawText(LCD_W - 2, 1, string.format("%02d%s%02d", t.hour, sep, t.min), INVERS + RIGHT)
@@ -204,7 +230,7 @@ end
 local function drawChannels(cut)
   for i, ch in ipairs(CHANNELS) do
     local y = 11 + (i - 1) * 9
-    local v = value(chanIds[i], ch.src)
+    local v = outValue(ch)
     lcd.drawText(0, y, ch.label, SMLSIZE)
     if cut and i == CUT_CHANNEL then
       -- Throttle locked: replace the bar with an inverted box.

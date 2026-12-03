@@ -1,6 +1,8 @@
-# EdgeTX MT12 Race Car Template + Dashboard
+# MT12 PitBox
 
-A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster MT12** (EdgeTX 2.12, ExpressLRS), plus a driver dashboard and a drive aids page.
+Setup wizard, dashboard, drive aids and steering page for 2-channel electric RC race cars on the **RadioMaster MT12** (EdgeTX 2.12, ExpressLRS). Everything you need at the track, without the EdgeTX menus.
+
+Includes a ready-made base model for the car, set up by the **Race Setup** wizard in a few steps.
 
 <img src="docs/mt12-dash.jpg" alt="dash telemetry script running on a RadioMaster MT12, throttle cut active" width="400">
 
@@ -33,8 +35,9 @@ A ready-to-copy base model for 2-channel electric race cars on the **RadioMaster
   - Logging writes a CSV to `/LOGS` on the SD card every 0.2 s while the session is running.
   - It is independent of arming: it also logs while throttle cut is active, and it does not log when the car is armed without a running session.
 - **Extras:** P2 sets the volume, SC takes a screenshot.
-- **Display:** telemetry page 1 is the `dash` script, page 2 (PAGE>) the `aids` script.
+- **Display:** telemetry page 1 is the `dash` script, page 2 (PAGE>) the `aids` script, page 3 the `steer` script.
 - **Clean start:** timers are reset, no endpoints or trims are stored, receiver ID 5.
+- **Setup flag:** GV9 *Set* is used by the Race Setup wizard (next setup step, 0 = done).
 
 ## Dashboard script (`SCRIPTS/TELEMETRY/dash.lua`)
 
@@ -76,18 +79,70 @@ Four drive aids, built from plain EdgeTX mixes in the model. There is no mixer s
 
 **Starting points:** steer cut 20–30, corner brake 20–40, steer limit 15–25, soft launch 1. Change one value at a time and test at low speed first.
 
+## Steering page (`SCRIPTS/TELEMETRY/steer.lua`)
+
+Third telemetry page: adjust the steering end points, center and the steering expo for each SA position at the track, without the EdgeTX menus.
+
+```
+┌──────────────────────────────┐
+│▓STEERING              14:32 ▓│
+│┌▓▓L▓▓┐ ┌▓CTR▓┐ ┌▓▓R▓▓┐       │  left end point, center, right end point
+││ 92% │ │+1.5 │ │ 88% │       │  (CH1 output limits)
+│┌EXP UP┐┌EXP MD*┐┌EXP DN┐     │  steering expo for SA up / middle / down
+││   0  ││  10  ││  20  │     │  (* = current SA position)
+│[▓▓▓▓▓|        ]       -92%   │  CH1 output live
+│Wheel=side  ENT=edit          │
+└──────────────────────────────┘
+```
+
+- **Turn the steering wheel** to one side: that side's end point is selected (it stays selected when you let go). The rotary selects any value, including CTR and the three expo values.
+- **ENTER** starts editing, the rotary changes the value (right = more travel / more expo), ENTER or EXIT ends editing.
+- Hold the wheel at the side while turning the rotary until the wheels just reach the stop: no buzzing servo at full lock.
+- End points and center are the normal CH1 limits (Model → Outputs). The expo values are the three lines of input *ST* (0–100 %, steps of 5). Both are stored in the model.
+- The bar and the percentage show the real CH1 output, after end points and center.
+
 ## Installation
 
 1. Connect the MT12 via USB in storage mode.
-2. Copy `SCRIPTS/TELEMETRY/dash.lua` and `SCRIPTS/TELEMETRY/aids.lua` to the same path on the SD card.
-3. Copy `MODELS/racecar.yml` to `MODELS/` on the SD card and **rename it to a free slot**, e.g. `model09.yml` (black-and-white EdgeTX radios only load files named `model00.yml` … `model59.yml`). Make sure not to overwrite an existing model.
-4. Eject the radio, unplug, and select RACECAR.
+2. Copy the folder `SCRIPTS` to the SD card (it merges with the existing `SCRIPTS` folder): `TELEMETRY/dash.lua`, `TELEMETRY/aids.lua`, `TELEMETRY/steer.lua`, `TOOLS/RaceSetup.lua` and the folder `RACE/`.
+3. Eject the radio and unplug it.
+4. **SYS → Tools → Race Setup → New car** (see below).
 
-**Upgrading from the version without drive aids:** the model file changed (new inputs, mixes, logical switches L3–L6, GV4–GV7, special function for T5). Copy it as a new model rather than editing an existing car by hand, then transfer your endpoints and receiver ID.
+**Manual way without the wizard:** copy `MODELS/racecar.yml` to `MODELS/` on the SD card and **rename it to a free slot**, e.g. `model09.yml` (black-and-white EdgeTX radios only load files named `model00.yml` … `model59.yml`). Make sure not to overwrite an existing model.
 
-## Using it for a new car
+**Upgrading from the version without drive aids:** the model file changed (new inputs, mixes, logical switches L3–L6, GV4–GV7, special function for T5). Create the car as a new model rather than editing an existing car by hand.
 
-Copy the model on the radio, rename it, set a new receiver ID, adjust the steering endpoints and bind the receiver.
+## Race Setup wizard (`SCRIPTS/TOOLS/RaceSetup.lua`)
+
+Gets a new car ready without any EdgeTX menu. Wheels up for phase 2!
+
+**Phase 1, New car** (no car needed):
+
+1. Suggests the name *CAR 01*, *CAR 02* … (editable, up to 10 characters) and the smallest receiver ID not used by another model.
+2. Copies `SCRIPTS/RACE/template.yml` to the first free model slot.
+3. **Restart the radio** (black-and-white radios read the model list only at startup), select the new car and start Race Setup again.
+
+**Phase 2, set up the car** (8 steps, starts by itself in a new car):
+
+1. **ELRS settings:** choose the region, the wizard sets Packet Rate 500Hz, Switch Mode Wide, Telem Ratio 1:32, Max Power 100 mW (EU) or 250 mW (FCC) with dynamic power. The ELRS module stores them for this receiver ID.
+2. **Receiver:** shows *LINK OK*, *NO LINK* or *WRONG RECEIVER ID*. With Model Match on, a receiver only connects to its own ID: leave the wizard, **SYS → Tools → ExpressLRS → Model Match** Off, wait for the link, On, then start Race Setup again. It continues at this step. (No binding needed when receivers use a binding phrase.)
+3. **Steering direction:** Yes/No, *No* reverses CH1.
+4. **Steering center:** rotary moves the CH1 center.
+5. **Steering end points:** hold the wheel to one side and turn the rotary until the wheels just reach the stop, then the other side.
+6. **Throttle direction:** arm, a little throttle, Yes/No, *No* reverses CH2. Calibrate the ESC as its manual says if needed.
+7. **Failsafe check:** a reminder how to test it.
+8. **Track surface:** *None* (default), *Carpet*, *Asphalt* or *Offroad* set start values for the drive aids:
+
+| Profile | LNCH | CUT | CBRK | SLIM |
+|---|---|---|---|---|
+| None | OFF | 0 | 0 | 0 |
+| Carpet | OFF | 10 | 10 | 20 |
+| Asphalt | 1 | 20 | 20 | 15 |
+| Offroad | 2 | 30 | 40 | 10 |
+
+The profiles are a table at the top of `SCRIPTS/RACE/setup2.lua`.
+
+EXIT leaves the wizard at any step; it continues there next time. As long as the setup is not finished, the dashboard shows a blinking *SETUP>TOOLS* instead of the model name. GV9 (*Set*) holds the next step (0 = done). In a finished car, **Race Setup → Set up this car** runs phase 2 again, e.g. after changing the servo.
 
 ## License
 

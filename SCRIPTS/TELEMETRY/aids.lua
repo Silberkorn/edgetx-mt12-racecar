@@ -1,4 +1,5 @@
 -- aids.lua - Drive aids page for the RadioMaster MT12 (128x64, EdgeTX 2.12)
+-- Part of MT12 PitBox (MIT license)
 -- Location on the SD card: /SCRIPTS/TELEMETRY/aids.lua
 -- Second telemetry page of the RACECAR model (PAGE> from the dashboard).
 --
