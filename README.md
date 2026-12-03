@@ -4,6 +4,8 @@ Setup wizard, dashboard, drive aids and steering page for 2-channel electric RC 
 
 Includes a ready-made base model for the car, set up by the **Race Setup** wizard in a few steps.
 
+<p align="center"><img src="docs/pitbox-screens.gif" alt="MT12 PitBox screens on a RadioMaster MT12: dashboard, steering page, Race Setup new car, car created, ELRS settings" width="480"></p>
+
 <img src="docs/mt12-dash.jpg" alt="dashboard on a RadioMaster MT12: throttle cut active, run timer counting down" width="300"> <img src="docs/mt12-steering.jpg" alt="steering page with end points, center and expo per SA position" width="300">
 
 *Left: the dashboard with throttle cut active and the run timer counting down (paused). Right: the steering page. No receiver is connected, so TX power shows `--`.*
