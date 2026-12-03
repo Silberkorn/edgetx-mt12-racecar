@@ -4,9 +4,9 @@ Setup wizard, dashboard, drive aids and steering page for 2-channel electric RC 
 
 Includes a ready-made base model for the car, set up by the **Race Setup** wizard in a few steps.
 
-<img src="docs/mt12-dash.jpg" alt="dash telemetry script running on a RadioMaster MT12, throttle cut active" width="400">
+<img src="docs/mt12-dash.jpg" alt="dashboard on a RadioMaster MT12: throttle cut active, run timer counting down" width="300"> <img src="docs/mt12-steering.jpg" alt="steering page with end points, center and expo per SA position" width="300">
 
-*The dashboard on the MT12 with throttle cut active and SA up (expo 0). No receiver is connected, so TX power shows `--`.*
+*Left: the dashboard with throttle cut active and the run timer counting down (paused). Right: the steering page. No receiver is connected, so TX power shows `--`.*
 
 ```
 ┌──────────────────────────────┐
@@ -32,6 +32,7 @@ Includes a ready-made base model for the car, set up by the **Race Setup** wizar
 - **Steering expo on SA:** three lines in input *ST* with 0 % (SA up), 10 % (SA middle) and 20 % (SA down). The switch warning expects SA up at startup.
 - **Safety:** SD toggles throttle cut (CH2 forced to neutral). The LED shows green when safe and red when armed. ELRS arming is on SD position 2.
 - **Session:** SB starts and stops the run timer (RUN), the total timer (GES), telemetry logging and the start/stop voice calls.
+  - The run timer counts down from 5:00 by default. The remaining time is announced at 3, 2 and 1 minute (by the dashboard script), the last seconds are counted down by voice. Change the run time on the dashboard (see below).
   - Logging writes a CSV to `/LOGS` on the SD card every 0.2 s while the session is running.
   - It is independent of arming: it also logs while throttle cut is active, and it does not log when the car is armed without a running session.
 - **Extras:** P2 sets the volume, SC takes a screenshot.
@@ -42,6 +43,8 @@ Includes a ready-made base model for the car, set up by the **Race Setup** wizar
 ## Dashboard script (`SCRIPTS/TELEMETRY/dash.lua`)
 
 Shows the model name, TX battery voltage (blinks below the radio's battery warning), clock, steering/throttle monitor, the three rate GVARs as tiles with a fill bar (a value of 0 blinks), the steering expo of the active line of input *ST* as a fourth tile, TX power (ELRS `TPWR` sensor), arming state (`ARM` inverted, `DISARM` while throttle cut is active) and the session timer with a play triangle while it runs and a pause sign while it is stopped. Settings (GVARs, channels, expo input, timer, cut switch) are at the top of the script.
+
+**Run time:** while the run timer is stopped, press **ENTER** on the dashboard. The time blinks next to *RUN*; the rotary changes it in steps of 15 s (0:30 to 60:00), **ENTER** sets it and resets the timer to the full time, **EXIT** cancels. ENTER followed by ENTER simply resets the timer.
 
 ## Drive aids (`SCRIPTS/TELEMETRY/aids.lua`)
 
@@ -115,6 +118,10 @@ Third telemetry page: adjust the steering end points, center and the steering ex
 ## Race Setup wizard (`SCRIPTS/TOOLS/RaceSetup.lua`)
 
 Gets a new car ready without any EdgeTX menu. Wheels up for phase 2!
+
+<img src="docs/race-setup-new-car.jpg" alt="Race Setup: new car with suggested name, receiver ID and slot" width="250"> <img src="docs/race-setup-created.jpg" alt="Race Setup: car created, restart the radio" width="250"> <img src="docs/race-setup-elrs.jpg" alt="Race Setup step 1: ELRS settings with region choice" width="250">
+
+*New car, car created, step 1 ELRS settings.*
 
 **Phase 1, New car** (no car needed):
 

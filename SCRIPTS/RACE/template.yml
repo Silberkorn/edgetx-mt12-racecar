@@ -18,11 +18,11 @@ timers:
       extraHaptic: 0
       name: "GES"
    1:
-      start: 0
+      start: 300
       swtch: "L2"
-      value: 0
+      value: 300
       mode: ON
-      countdownBeep: 0
+      countdownBeep: 2
       minuteBeep: 0
       persistent: 1
       countdownStart: 0
