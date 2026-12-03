@@ -25,7 +25,7 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
 - **A dashboard made for racing:** steering and throttle output, rates, expo, TX power, arming state and a run timer that counts down and announces the last minutes.
 - **Safe by default:** throttle cut and ELRS arming on SD, LED shows the state.
 - **Open and readable:** MIT license, plain Lua and YAML, comments in every file. Drive aid profiles and settings are tables at the top of the scripts, easy to change.
-- **Stock EdgeTX 2.12:** no custom firmware, nothing to flash. Copy the `SCRIPTS` folder to the SD card and start Race Setup.
+- **Stock EdgeTX 2.12:** no custom firmware, nothing to flash. Copy the `SCRIPTS` folder to the SD card and start Race Setup. So far tested only with **EdgeTX 2.12.6** on the MT12.
 
 ### The dashboard at a glance
 
@@ -124,6 +124,8 @@ Third telemetry page: adjust the steering end points, center and the steering ex
 - The bar and the percentage show the real CH1 output, after end points and center.
 
 ## Installation
+
+> **Tested with EdgeTX 2.12.6 only.** Other 2.12.x versions will probably work but have not been checked yet. If you try one, please report it in an issue.
 
 1. Connect the MT12 via USB in storage mode.
 2. Copy the folder `SCRIPTS` to the SD card (it merges with the existing `SCRIPTS` folder): `TELEMETRY/dash.lua`, `TELEMETRY/aids.lua`, `TELEMETRY/steer.lua`, `TOOLS/RaceSetup.lua` and the folder `RACE/`.
