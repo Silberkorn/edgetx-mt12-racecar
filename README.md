@@ -30,16 +30,15 @@ PitBox keeps EdgeTX and puts a simple layer on top, made for the track.
 ### The dashboard at a glance
 
 ```
-┌──────────────────────────────┐
-│▓RACECAR         7.7V  14:32 ▓│  model name, TX battery, clock
-│ST [▓▓▓▓▓|        ]     -38%  │  steering monitor (CH1)
-│TH [     |▓▓▓▓    ]     +25%  │  throttle/brake monitor (CH2)
-│┌▓STR▓┐┌▓THR▓┐┌▓BRK▓┐┌▓EXP▓┐ │  rate tiles (GV1–GV3) + steering expo
-││ 100 ││ 100 ││  50 ││  10 │ │
-││▬▬▬▬▬││▬▬▬▬▬││▬▬▬  ││▬    │ │  fill bar 0–100 %
-│└─────┘└─────┘└─────┘└─────┘ │
-│TX 250mW   ▓ARM▓      ▶ 03:21 │  TX power, arming state, session timer
-└──────────────────────────────┘
++--------------------------------+
+|#RACECAR###########7.7V##14:32##|  model name, TX battery, clock (inverted bar)
+|ST [#####|        ]       -38%  |  steering output (CH1)
+|TH [     |####    ]       +25%  |  throttle/brake output (CH2)
+|[STR ] [THR ] [BRK ] [EXP ]     |  rate tiles (GV1-GV3) + steering expo
+| 100    100     50     10       |
+| ====   ====   ==     =         |  fill bar 0-100 %
+|TX 250mW    [ARM]      > 03:21  |  TX power, arming state, run timer
++--------------------------------+
 ```
 
 ## Model template (`MODELS/racecar.yml`)
@@ -79,16 +78,15 @@ Four drive aids, built from plain EdgeTX mixes in the model. There is no mixer s
 | SLIM | GV7 *SLm* | Steer limit: less steering with gas | 0–100 % reduction at full gas |
 
 ```
-┌──────────────────────────────┐
-│▓DRIVE AIDS            14:32 ▓│
-│┌▓LNCH┐┌▓CUT▓┐┌▓CBRK┐┌▓SLIM┐ │  value, fill bar; the tile is inverted
-││ OFF ││  30 ││  40 ││  25 │ │  while the aid is working right now
-│└─────┘└─────┘└─────┘└─────┘ │
-│          ▼                   │  selected tile
-│Less gas when steering        │
-│now -12%                      │  live effect of the selected aid
-│Turn=select ENT=edit   T5=CUT │
-└──────────────────────────────┘
++--------------------------------+
+|#DRIVE AIDS###############14:32#|
+|[LNCH] [CUT ] [CBRK] [SLIM]     |  value and fill bar; the tile is inverted
+| OFF     30     40     25       |  while the aid is working right now
+|         ^                      |  selected tile
+|Less gas when steering          |
+|now -12%                        |  live effect of the selected aid
+|Turn=select ENT=edit    T5=CUT  |
++--------------------------------+
 ```
 
 **Controls:** turn the wheel to select a tile, ENTER to edit, turn to change the value, ENTER (or EXIT) to finish. PAGE< / PAGE> switch between dashboard and aids page.
@@ -108,15 +106,15 @@ Four drive aids, built from plain EdgeTX mixes in the model. There is no mixer s
 Third telemetry page: adjust the steering end points, center and the steering expo for each SA position at the track, without the EdgeTX menus.
 
 ```
-┌──────────────────────────────┐
-│▓STEERING              14:32 ▓│
-│┌▓▓L▓▓┐ ┌▓CTR▓┐ ┌▓▓R▓▓┐       │  left end point, center, right end point
-││ 92% │ │+1.5 │ │ 88% │       │  (CH1 output limits)
-│┌EXP UP┐┌EXP MD*┐┌EXP DN┐     │  steering expo for SA up / middle / down
-││   0  ││  10  ││  20  │     │  (* = current SA position)
-│[▓▓▓▓▓|        ]       -92%   │  CH1 output live
-│Wheel=side  ENT=edit          │
-└──────────────────────────────┘
++--------------------------------+
+|#STEERING#################14:32#|
+|[  L  ]   [ CTR ]   [  R  ]     |  left end point, center, right end point
+|   92%      +1.5       88%      |  (CH1 output limits)
+|[EXP UP]  [EXP MD*] [EXP DN]    |  steering expo for SA up / middle / down
+|    0        10        20       |  (* = current SA position)
+|[#####|          ]       -92%   |  CH1 output live
+|Wheel=side  ENT=edit            |
++--------------------------------+
 ```
 
 - **Turn the steering wheel** to one side: that side's end point is selected (it stays selected when you let go). The rotary selects any value, including CTR and the three expo values.
